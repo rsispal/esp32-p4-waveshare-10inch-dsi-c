@@ -1,2 +1,2 @@
 dependencies:
-  rsispal/p4_dsi_c: "==0.1.0"
+  rsispal/esp32-p4-waveshare-10inch-dsi-c: "==0.2.0"

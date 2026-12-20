@@ -1,5 +1,11 @@
-name: Test
-on: [push, pull_request]
+name: Test and release
+on:
+  pull_request:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  workflow_dispatch:
+
 permissions:
   contents: read
 
@@ -7,7 +13,9 @@ jobs:
   host:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - run: ./tests/run
 
   examples:
@@ -19,15 +27,96 @@ jobs:
         example: [raw, lvgl]
     container: espressif/idf:v${{ matrix.idf }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - name: Build for early ESP32-P4
         shell: bash
         working-directory: examples/${{ matrix.example }}
         run: |
           source "$IDF_PATH/export.sh"
-          if [[ "${{ matrix.idf }}" == "6.1.1" ]]; then
-            compote manifest lint ../../components ../../examples
-          fi
           idf.py build
           grep -qx 'CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y' sdkconfig
           grep -qx 'CONFIG_SPIRAM=y' sdkconfig
+
+  package:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v6.1.1
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify versions and assemble the two component archives
+        shell: bash
+        run: |
+          source "$IDF_PATH/export.sh"
+          compote manifest lint components examples
+          python -m unittest discover -s tools
+          args=()
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then args+=(--tag "$GITHUB_REF_NAME"); fi
+          python tools/release.py pack "${args[@]}"
+          (cd dist/release && sha256sum -c SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: components
+          path: dist/release/
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+
+  registry:
+    needs: [host, examples, package]
+    if: >-
+      github.repository == 'rsispal/esp32-p4-waveshare-10inch-dsi-c' &&
+      github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+    runs-on: ubuntu-latest
+    environment: esp-registry
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify the remote tag still targets this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+      - name: Publish display driver
+        uses: espressif/upload-components-ci-action@073205122123ad79e79970c6048d2c57da504e57 # v2
+        with:
+          namespace: rsispal
+          components: components/esp32-p4-waveshare-10inch-dsi-c
+          repository_url: https://github.com/${{ github.repository }}.git
+      - name: Publish LVGL adapter after the driver
+        uses: espressif/upload-components-ci-action@073205122123ad79e79970c6048d2c57da504e57 # v2
+        with:
+          namespace: rsispal
+          components: components/esp32-p4-waveshare-10inch-dsi-c-lvgl
+          repository_url: https://github.com/${{ github.repository }}.git
+
+  github-release:
+    needs: [package, registry]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: components
+          path: release
+      - name: Publish verified archives and SHA256SUMS
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS
+          test "$(gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+          version=${GITHUB_REF_NAME#v}
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "$GITHUB_REF_NAME — Waveshare 10.1inch DSI LCD (C) for ESP32-P4" \
+            --generate-notes \
+            --notes "Install [esp32-p4-waveshare-10inch-dsi-c](https://components.espressif.com/components/rsispal/esp32-p4-waveshare-10inch-dsi-c/versions/$version) or [esp32-p4-waveshare-10inch-dsi-c-lvgl](https://components.espressif.com/components/rsispal/esp32-p4-waveshare-10inch-dsi-c-lvgl/versions/$version). For manual LVGL installation download both archives. See the [integration guide](https://github.com/$GH_REPO/blob/$GITHUB_REF_NAME/INTEGRATION.md)." \
+            "esp32-p4-waveshare-10inch-dsi-c_$version.tgz" "esp32-p4-waveshare-10inch-dsi-c-lvgl_$version.tgz" SHA256SUMS

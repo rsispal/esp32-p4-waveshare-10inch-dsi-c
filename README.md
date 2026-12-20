@@ -21,9 +21,17 @@ An ESP-IDF driver for the **1280 × 800 C model** with RGB888 graphics, backligh
 
 ## Use it in your project
 
-Copy [p4_dsi_c](components/p4_dsi_c) into your project’s `components/` directory. For LVGL, also copy [p4_dsi_c_lvgl](components/p4_dsi_c_lvgl). Add `p4_dsi_c` (or `p4_dsi_c_lvgl` for LVGL) to `PRIV_REQUIRES` in `main/CMakeLists.txt`.
+From your ESP-IDF project root, choose **one** command. The LVGL adapter installs the driver and LVGL automatically.
 
-Match the early silicon and PSRAM settings in the [raw](examples/raw/sdkconfig.defaults) or [LVGL](examples/lvgl/sdkconfig.defaults) defaults. Run all display calls from one pinned task. See the [raw example](examples/raw/main/main.c) or [integration guide](INTEGRATION.md) for initialization and Git installation.
+```sh
+# Raw framebuffer and touch
+idf.py add-dependency "rsispal/esp32-p4-waveshare-10inch-dsi-c==0.2.0"
+
+# Or LVGL and touch
+idf.py add-dependency "rsispal/esp32-p4-waveshare-10inch-dsi-c-lvgl==0.2.0"
+```
+
+Match the early silicon and PSRAM settings in the [raw](examples/raw/sdkconfig.defaults) or [LVGL](examples/lvgl/sdkconfig.defaults) defaults. Run all display calls from one pinned task. See the [raw example](examples/raw/main/main.c) or [integration guide](INTEGRATION.md) for initialization and local installation.
 
 ## Credit and disclaimer
 

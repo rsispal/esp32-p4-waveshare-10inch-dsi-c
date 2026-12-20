@@ -16,22 +16,21 @@ Check the board revision, cable orientation, contacts and rail ownership **befor
 
 ### Install
 
-Copy [components/p4_dsi_c](components/p4_dsi_c) to your project's `components/p4_dsi_c`. For LVGL also copy [components/p4_dsi_c_lvgl](components/p4_dsi_c_lvgl) to `components/p4_dsi_c_lvgl`. Keep both directory names. The LVGL component manifest pins LVGL automatically.
+Use the [registry commands](README.md#use-it-in-your-project) with Component Manager enabled. The headers are still `p4_dsi_c.h` and `p4_dsi_c_lvgl.h`. When upgrading from v0.1.0, remove the old local copies and replace any short component names in CMake and manifests.
 
-Alternatively, clone the tagged release from your application root. This keeps both components together and works before publication in the ESP Component Registry.
+For a local install, extract the [release archives](https://github.com/rsispal/esp32-p4-waveshare-10inch-dsi-c/releases/tag/v0.2.0) into separate folders under `components/` with the names below. Each folder should contain its own `CMakeLists.txt`. Alternatively, copy the directories from this checkout. Use these entries in `main/idf_component.yml` **instead of** the registry commands. Omit the second entry for raw rendering.
 
-```sh
-git clone --depth 1 --branch v0.1.0 https://github.com/rsispal/esp32-p4-waveshare-10inch-dsi-c.git vendor/p4-display
+```yaml
+dependencies:
+  rsispal/esp32-p4-waveshare-10inch-dsi-c:
+    override_path: ../components/esp32-p4-waveshare-10inch-dsi-c
+  rsispal/esp32-p4-waveshare-10inch-dsi-c-lvgl:
+    override_path: ../components/esp32-p4-waveshare-10inch-dsi-c-lvgl
 ```
 
-Add one of these lines to your top-level `CMakeLists.txt` before including `project.cmake`. Use the first for raw rendering or the second for LVGL.
+For a clone in `vendor/p4-display`, use `../vendor/p4-display/components/` as the path prefix. Component Manager resolves LVGL 9.2.2 for the adapter.
 
-```cmake
-list(APPEND EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/vendor/p4-display/components/p4_dsi_c")
-# list(APPEND EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/vendor/p4-display/components")
-```
-
-For either installation method add `p4_dsi_c` or `p4_dsi_c_lvgl` to the consuming component's `PRIV_REQUIRES`. Use `REQUIRES` if its public headers expose these types. Keep Component Manager enabled for LVGL. Select esp32p4 and review the [raw](examples/raw/sdkconfig.defaults) or [LVGL](examples/lvgl/sdkconfig.defaults) settings. Existing sdkconfig values override defaults. Check the flash size and PSRAM speed against your board.
+Select esp32p4 and review the [raw](examples/raw/sdkconfig.defaults) or [LVGL](examples/lvgl/sdkconfig.defaults) settings. Existing sdkconfig values override defaults. Check the flash size and PSRAM speed against your board.
 
 ### Start the panel
 
