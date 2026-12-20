@@ -1,0 +1,8 @@
+**/build*/
+**/managed_components/
+**/sdkconfig
+**/sdkconfig.old
+dist/
+.DS_Store
+# Local component overrides can record absolute checkout paths.
+/examples/*/dependencies*.lock

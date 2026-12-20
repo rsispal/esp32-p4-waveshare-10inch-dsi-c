@@ -1,0 +1,33 @@
+name: Test
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./tests/run
+
+  examples:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        idf: ["5.5.5", "6.1.1"]
+        example: [raw, lvgl]
+    container: espressif/idf:v${{ matrix.idf }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for early ESP32-P4
+        shell: bash
+        working-directory: examples/${{ matrix.example }}
+        run: |
+          source "$IDF_PATH/export.sh"
+          if [[ "${{ matrix.idf }}" == "6.1.1" ]]; then
+            compote manifest lint ../../components ../../examples
+          fi
+          idf.py build
+          grep -qx 'CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y' sdkconfig
+          grep -qx 'CONFIG_SPIRAM=y' sdkconfig

@@ -1,0 +1,22 @@
+version: "0.1.0"
+description: "Waveshare 10.1inch DSI LCD (C) for early ESP32-P4 with RGB888, backlight and GT9271 touch"
+url: https://github.com/rsispal/esp32-p4-waveshare-10inch-dsi-c
+repository: https://github.com/rsispal/esp32-p4-waveshare-10inch-dsi-c.git
+repository_info:
+  path: components/p4_dsi_c
+license: Apache-2.0
+maintainers:
+  - Rav Sispal
+issues: https://github.com/rsispal/esp32-p4-waveshare-10inch-dsi-c/issues
+tags: [display, dsi, touch, waveshare]
+examples:
+  - path: ../../examples/raw
+targets: [esp32p4]
+dependencies:
+  idf:
+    version: ">=5.5.5,<=6.1.1"
+    matches:
+      - if: "idf_version <6.0.0"
+        version: "==5.5.5"
+      - if: "idf_version >=6.0.0"
+        version: "==6.1.1"

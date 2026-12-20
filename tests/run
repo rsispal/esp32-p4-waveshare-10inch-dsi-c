@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+out=$(mktemp -d)
+trap 'rm -f "$out/test"; rmdir "$out"' EXIT
+cc -std=c11 -Wall -Wextra -Werror -Itests/host -Icomponents/p4_dsi_c/include -Icomponents/p4_dsi_c/src tests/test.c components/p4_dsi_c/src/protocol.c -o "$out/test"
+"$out/test"
